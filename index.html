@@ -1,1 +1,165 @@
 
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Un fetch</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@200..700&display=swap" rel="stylesheet">
+        <style>
+            *,
+            *::before,
+            *::after {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+
+            :root {
+                --fondo: #194b9c;
+                --figura: #2c2275;
+                --destaque: #2c2275;
+                --blanco: #fff;
+                --fuente: "Oswald", sans-serif;
+            }
+
+            body {
+                font-family: var(--fuente);
+                background: var(--fondo);
+                color: var(--figura);
+            }
+
+            svg#escondido {
+                display: none;
+            }
+
+            div#contenedor {
+                width: calc(100% - 5%);
+                max-width: 480px;
+                margin: 5% auto;
+                padding: 2%;
+                background: #f8fade;
+                border-radius: 15px;
+                box-shadow: 0 0 3px rgba(200, 200, 200, 0.5);
+            }
+
+            h1 {
+                font-family: var(--fuente);
+                text-align: center;
+                font-size: calc(1rem + 3vw + 2vh);
+                margin: 3vw auto;
+                line-height: 1.2;
+            }
+
+            h2 {
+                margin: 3rem 0 1rem 0;
+            }
+
+            ol,
+            ul {
+                list-style: none;
+                counter-reset: numeracion-aves;
+                width: 100%;
+                margin: 1rem 0;
+                border-top: 1px solid silver;
+            }
+
+            ol li {
+                border-bottom: 1px solid silver;
+                padding: 0.5rem 0;
+                margin-top: 5%;
+            }
+
+            ol li:last-child {
+                border-bottom: 3px solid silver;
+            }
+
+            li {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+            }
+
+            ol li::before {
+                counter-increment: numeracion-aves;
+                content: counter(numeracion-aves) ".";
+                min-width: 2rem;
+                font-weight: bold;
+            }
+
+            .tiny {
+                width: 2rem;
+                height: auto;
+                border-radius: 50% 50%;
+                margin-right: 0.5rem;
+            }
+
+            .filtro-wrapper {
+                margin-top: 1rem;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="contenedor">
+            <h1>Aves de Chile</h1>
+           
+            <div class="filtro-wrapper">
+                <label for="filtro-especie">Mostrar aves:</label>
+                <select id="filtro-especie">
+                    <option value="">— Selecciona un grupo —</option>
+                </select>
+            </div>
+
+            <div id="resultado"></div>
+
+        </div>
+
+        <script>
+            let todasLasAves = [];
+            const select = document.getElementById("filtro-especie");
+
+            fetch("https://api.myjson.online/v1/records/b4cc6491-a885-4cf0-8760-c06ccd90e3ce")
+                .then((respuesta) => {
+                    if (!respuesta.ok) {
+                        throw new Error("Error HTTP: " + respuesta.status);
+                    }
+                    return respuesta.json();
+                })
+                .then((datos) => {
+                    todasLasAves = datos.data;
+                    const ordenes = [...new Set(todasLasAves.map(x => x.info?.iucn?.value))].sort();
+                    ordenes.forEach((o) => {
+                        const option = document.createElement("option");
+                        option.value = o;
+                        option.textContent = o;
+                        select.appendChild(option);
+                    });
+                })
+                .catch((error) => {
+                    console.error("Algo salió mal:", error);
+                });
+
+            function renderizarAves(ordenSeleccionado) {
+                const resultado = document.getElementById("resultado");
+                resultado.innerHTML = "";
+
+                if (!ordenSeleccionado) return;
+
+                const filtradas = todasLasAves.filter(x => x.info?.iucn?.value === ordenSeleccionado);
+
+                resultado.innerHTML += `<h2>${ordenSeleccionado}</h2>`;
+                resultado.innerHTML += `<ol id="lista-aves"></ol>`;
+
+                filtradas.forEach((x) => {
+                    document.getElementById("lista-aves").innerHTML += `<li><img src="${x.image.url}" class="tiny"/>${x.names.spanish}</li>`;
+                });
+            }
+
+            select.addEventListener("change", function () {
+                renderizarAves(this.value);
+            });
+        </script>
+    </body>
+</html>
